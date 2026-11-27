@@ -1,0 +1,47 @@
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Checking out source code...'
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo 'Building Docker image...'
+                sh 'docker build -t devops-mini-app:latest .'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo 'Deploying application...'
+
+                sh '''
+                    docker stop devops-mini-container || true
+                    docker rm devops-mini-container || true
+
+                    docker run -d \
+                      --name devops-mini-container \
+                      -p 8082:80 \
+                      devops-mini-app:latest
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Application deployed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check console output.'
+        }
+    }
+}
